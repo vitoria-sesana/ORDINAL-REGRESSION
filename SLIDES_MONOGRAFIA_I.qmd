@@ -1,0 +1,277 @@
+---
+# title: "Monografia I"
+format: 
+  revealjs:
+    theme: [default, template.scss]
+    #include-after-body: clean_title_page.html
+    #logo: imagens/logo_rodape.png
+    #footer: "R-Ladies Vitória"
+    center-title-slide: true
+    transition: none
+    transition-speed: default
+    width: 1600
+    height: 900
+execute: 
+  include: true
+  eval: true
+  echo: true
+toc: false
+toc-title: Sumário
+---
+
+##  {.title background-color="#364261"} 
+
+<br> <br>
+
+::: info-direita
+Universidade Federal do Espírito Santo<br> Centro de Ciências Exatas<br> Departamento de Estatística
+:::
+
+<br> <br>
+
+::: titulo-minicurso
+Tópicos Especiais em Regressão: **Regressão Ordinal**
+:::
+
+<br>
+
+::: subtitulo-minicurso
+Discente: Vitória Nascimento de Jesus Sesana
+:::
+
+::: subtitulo-minicurso
+Docente: Dra. Luciana Graziela de Godoi
+:::
+
+<br> <br> <br>
+
+::: local-data
+Vitória - ES <br> 2026
+:::
+
+
+# Introdução {background-color="#364261"}
+
+## Utilização 
+
+<br>
+
+Regressão Ordinal permite modelar a dependência de uma **resposta ordinal politômica** em um conjunto de preditores, que podem ser fatores ou covariáveis. 
+
+Para realizar o ajuste da regressão ordinal, a nossa variável depedente precisa ser categórica com 3 ou mais variáveis e suas categorias precisam ter uma relação de ordem. 
+
+## Escala Likert
+
+<br>
+
+A **Escala Likert** é um instrumento psicométrico de pesquisa, criado em 1932, que mede atitudes e opiniões solicitando que respondentes indiquem seu nível de concordância ou discordância em relação a uma afirmação, variando geralmente de 5 a 7 pontos, por exemplo:
+
+
+$${\small
+\text{Discordo Totalmente} < \text{Discordo} < \text{Neutro} < \text{Concordo} < \text{Concordo Totalmente}}$$
+
+## Outros exemplos
+
+<br>
+
+Outros exemplos de variáveis categóricas ordinais são níveis  escolares (fundamental, médio, superior), patentes (cabo, sargento, capitão, ...), ranking (primeiro, segndo, terceiro), tamanho de roupa (P, M, G) e por aí vai.
+
+## Ideia central
+
+<br>
+
+A regressão ordinal não modela **diretamente** as categorias, mas sim a probabilidade acumulada de a variável resposta estar até uma certa categoria. 
+
+Ou seja, com uma variável resposta $Y$  com $K$ categorias ordenadas:
+
+$${\small
+1 < 2 < \cdots < K
+}
+$$
+
+Calcula-se:
+
+$$P(Y\leq k), \quad k = 1,\cdots,K-1$$
+
+## Variável Latente  
+
+<br>
+
+A variável latente $Y^{*}$ na regressão ordinal é uma variável contínua subjacente (não observada) que determina categorias por meio de pontos de corte ou limiares (thresholds). 
+
+<br>
+
+Geralmente, a variável latente é assumida como contínua e,  normalmente distribuída (no caso de modelos Probit) ou com distribuição logística (no caso de modelos Logit).
+
+<br>
+
+A conexão entre a variável latente contínua ($Y^{*}$) e a resposta ordinal observada ($Y$) é feita por pontos de corte, denotados por $\tau$.
+
+## Variável Latente
+
+$$Y^{*} = X\beta +\epsilon$$
+onde:
+
+- X é o vetor de preditores;
+- $\beta$ é o vetor de coeficientes; 
+- $\epsilon$ é o erro aleatório.
+
+Observa-se
+
+$$Y = k \quad se \quad \tau_{k-1} < Y_{*} \leq \tau_{k} $$
+
+Com: 
+
+- $\tau_{k}$ são os pontos de cortes
+- $\tau_{0} = -\infty$, $\tau_{K} = +\infty$
+
+## Variável Latente  
+
+![Figura 1: Imagem ilustrativa sobre variável latente](imagens/likert_modelo_latente.png)
+
+## Modelo Logit Cumulativo 
+
+<br>
+
+Modelo logit cumulativo ou modelo ordinal logístico é o mais comum, sua probabilidade acumulada é dada por:
+
+$$P(Y \leq k | x) = F(\tau_{k} - X^{T}\beta)$$
+E sya $F(\cdot)$ é a CDF logística:
+
+$$F(z) = \frac{1}{1+e^{-z}}$$
+
+E a forma logito ficaria como
+
+$$log( \frac{P(Y\leq k|x)}{P(Y> k|x)}) = \tau_{k}-X^{T}\beta$$
+
+
+
+
+
+
+## Probabilidade de uma categoria específica 
+
+<br>
+
+A probabilidade de observar exatamente a categoria $k$ é:
+
+$$P(Y =k |x) = P(Y \leq k |x) - P(Y \leq k-1 |x)$$
+ou explicitamente:
+
+$$P(Y =k |x) = F(\tau_{k} - X^T\beta) - F(\tau_{k-1} - X^T\beta)$$
+
+## Função de verossimilhança 
+
+<br>
+
+
+Dado um conjunto de dados $(y_{i},x_{i})$, a verossimilhança é:
+$$L(\beta,\tau) = \prod_{i=1}^{n}\prod_{j=1}^{K}[P(Y_{i}=k|x_{i})]^{I(y_{i=k})}
+$$
+
+O logaritmo da verossimilhança é maximizado numericamente pelos métodos computacionais ja vistos como Newton-Raphson e outros.
+
+## Interpretação dos coeficientes
+
+<br>
+
+Para um coeficiente $\beta_{j}$:
+
+$$exp(\beta_{j})$$
+é a razão de chances de estar em uma categoria maior (vs. menores), para qualquer ponto de corte.
+ $\beta_{j}>0$ aumenta a chance de categorias mais altas;
+ $\beta_{j}<0$ favorece categorias mais baixas.
+ 
+## Aplicação
+
+```{r}
+library(MASS)
+data(housing)
+head(housing)
+```
+
+## Aplicação
+
+```{r}
+housing$Sat <- ordered(housing$Sat,
+                       levels = c("Low", "Medium", "High"))
+
+modelo <- polr(
+  Sat ~ Infl + Type + Cont,
+  data = housing,
+  weights = Freq,   # importante!
+  method = "logistic"
+)
+```
+
+
+## Aplicação 
+
+```{r}
+summary(modelo)
+```
+
+## Aplicação 
+
+O polr() não mostra p-valor direto do teste de Wald, então fazemos assim:
+
+```{r}
+(ctable <- coef(summary(modelo)))
+p_values <- 2 * (1 - pnorm(abs(ctable[, "t value"])))
+cbind(ctable, "p value" = p_values)
+```
+
+## Aplicação 
+```{r}
+confint(modelo)
+```
+
+```{r}
+exp(coef(modelo))
+```
+
+## Aplicação: qualidade do ajuste
+
+```{r}
+AIC(modelo)
+```
+
+```{r}
+logLik(modelo)
+```
+
+```{r}
+1 - modelo$deviance / modelo$null.deviance # pseudo r^2 mcfadden
+```
+
+## Aplicação: predição de probabilidades 
+
+```{r}
+predict(modelo, type = "probs")
+```
+
+ou
+
+```{r}
+predict(modelo, type = "class")
+
+```
+
+
+```{r}
+novo <- data.frame(
+  Infl = "High",
+  Type = "Apartment",
+  Cont = "High"
+)
+
+predict(modelo, novo, type = "probs")
+```
+
+## Outros Modelos Ordinais
+
+Ao modificar a função de ligação, podemos obter os seguintes modelos:
+
+- Probit ordinal 
+
+$$F(z) = \phi(z)$$
